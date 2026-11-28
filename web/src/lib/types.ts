@@ -211,6 +211,8 @@ export interface GeneratedDeck {
   file_name: string
   content_base64: string
   report: Report
+  /** Server có tạo được ảnh kiểm tra hay không. */
+  can_render: boolean
 }
 
 export interface RenderedGrids {

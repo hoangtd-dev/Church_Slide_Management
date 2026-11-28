@@ -25,10 +25,8 @@ function useObjectUrl(blob: Blob): string | undefined {
   return url
 }
 
-/** Kết quả vừa tạo: nút tải, báo cáo và lưới thumbnail. Không phần nào được lưu lại. */
-export function ResultView({ deck, generatedAt }: { deck: GeneratedDeck; generatedAt: number }) {
-  const blob = useMemo(() => base64ToBlob(deck.content_base64, PPTX_TYPE), [deck])
-  const url = useObjectUrl(blob)
+/** Lưới thumbnail do server render từ đúng file vừa tạo. */
+function CheckImages({ deck, blob, generatedAt }: ResultProps & { blob: Blob }) {
   const render = useQuery({
     queryKey: ['render', generatedAt],
     queryFn: () => api.services.render(blob),
@@ -36,6 +34,50 @@ export function ResultView({ deck, generatedAt }: { deck: GeneratedDeck; generat
     gcTime: 0,
     retry: false,
   })
+
+  return (
+    <Card
+      icon={Images}
+      title="Ảnh kiểm tra"
+      hint={deck.report.render_note}
+      actions={
+        render.isError && (
+          <Button
+            size="sm"
+            icon={RotateCw}
+            busy={render.isFetching}
+            onClick={() => void render.refetch()}
+          >
+            Render lại
+          </Button>
+        )
+      }
+    >
+      {render.isFetching && <Spinner label="Đang render…" />}
+      <ErrorNotice error={render.error} />
+      <div className="space-y-3">
+        {render.data?.images_base64.map((image, i) => (
+          <img
+            key={i}
+            src={`data:image/png;base64,${image}`}
+            alt={`Lưới slide ${i + 1}`}
+            className="w-full rounded-lg border border-line"
+          />
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+interface ResultProps {
+  deck: GeneratedDeck
+  generatedAt: number
+}
+
+/** Kết quả vừa tạo: nút tải, báo cáo và ảnh kiểm tra. Không phần nào được lưu lại. */
+export function ResultView({ deck, generatedAt }: ResultProps) {
+  const blob = useMemo(() => base64ToBlob(deck.content_base64, PPTX_TYPE), [deck])
+  const url = useObjectUrl(blob)
 
   return (
     <div className="animate-enter space-y-4">
@@ -61,36 +103,9 @@ export function ResultView({ deck, generatedAt }: { deck: GeneratedDeck; generat
         </p>
         <ReportView report={deck.report} />
       </Card>
-      <Card
-        icon={Images}
-        title="Ảnh kiểm tra"
-        hint={deck.report.render_note}
-        actions={
-          render.isError && (
-            <Button
-              size="sm"
-              icon={RotateCw}
-              busy={render.isFetching}
-              onClick={() => void render.refetch()}
-            >
-              Render lại
-            </Button>
-          )
-        }
-      >
-        {render.isFetching && <Spinner label="Đang render…" />}
-        <ErrorNotice error={render.error} />
-        <div className="space-y-3">
-          {render.data?.images_base64.map((image, i) => (
-            <img
-              key={i}
-              src={`data:image/png;base64,${image}`}
-              alt={`Lưới slide ${i + 1}`}
-              className="w-full rounded-lg border border-line"
-            />
-          ))}
-        </div>
-      </Card>
+      {deck.can_render && (
+        <CheckImages deck={deck} blob={blob} generatedAt={generatedAt} />
+      )}
     </div>
   )
 }

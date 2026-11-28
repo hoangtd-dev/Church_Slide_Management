@@ -67,6 +67,8 @@ class GeneratedDeck(BaseModel):
     file_name: str
     content_base64: str
     report: Report
+    # False khi nơi chạy server không có LibreOffice (ví dụ Vercel): không có ảnh kiểm tra.
+    can_render: bool
 
 
 class RenderedGrids(BaseModel):
@@ -155,7 +157,12 @@ class GenerationService:
         report = build_report(
             resolution.service, composition, file_name, resolution.sources, checks
         )
-        return GeneratedDeck(file_name=file_name, content_base64=_encode(deck), report=report)
+        return GeneratedDeck(
+            file_name=file_name,
+            content_base64=_encode(deck),
+            report=report,
+            can_render=self._renderer.available(),
+        )
 
     def render(self, deck: bytes) -> RenderedGrids:
         """Lưới thumbnail của đúng file người dùng vừa nhận."""

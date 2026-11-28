@@ -110,6 +110,15 @@ def test_preview_then_generate_returns_file_without_storing_it(
     assert sorted(world["data"].rglob("*")) == stored
 
 
+@pytest.mark.parametrize("available", [True, False])
+def test_generated_deck_says_whether_it_can_be_rendered(
+    world, client, uploaded, song_ids, available
+):
+    world["renderer"].is_available = available
+    body = client.post("/services/generate", json=service_config(song_ids[0])).json()
+    assert body["can_render"] is available
+
+
 def test_render_returns_images_of_the_uploaded_deck(world, client, template):
     response = client.post("/services/render", files={"file": ("a.pptx", template)})
     assert response.json() == {"images_base64": [base64.b64encode(b"png").decode()]}
