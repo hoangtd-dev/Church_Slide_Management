@@ -20,14 +20,22 @@ import type {
 // Trình duyệt gọi thẳng server. Địa chỉ gắn vào lúc build bằng VITE_API_URL.
 const CONFIGURED_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
 const LOCAL_PORT = 8000
+const LOCAL_HOSTS = ['localhost', '127.0.0.1']
 const NETWORK_ERROR = 'Không kết nối được máy chủ API.'
+const NOT_CONFIGURED =
+  'Trang web chưa có địa chỉ server. Đặt biến VITE_API_URL rồi build (deploy) lại trang web.'
 
 /**
- * Không cấu hình (chạy trên máy): cổng 8000, cùng tên máy với trang web. Mở bằng `localhost`
- * hay `127.0.0.1` thì API cũng theo tên đó, nên cookie đăng nhập luôn được gửi.
+ * Không cấu hình chỉ dùng được khi chạy trên máy: cổng 8000, cùng tên máy với trang web. Mở
+ * bằng `localhost` hay `127.0.0.1` thì API cũng theo tên đó, nên cookie đăng nhập luôn được gửi.
  */
-const serverUrl = () =>
-  CONFIGURED_URL || `${window.location.protocol}//${window.location.hostname}:${LOCAL_PORT}`
+function serverUrl() {
+  if (CONFIGURED_URL) return CONFIGURED_URL
+  const { protocol, hostname } = window.location
+  // Trên tên miền thật, đoán cổng 8000 sẽ làm yêu cầu treo mãi: báo lỗi ngay.
+  if (!LOCAL_HOSTS.includes(hostname)) throw new ApiError(NOT_CONFIGURED, 0, 'config', null)
+  return `${protocol}//${hostname}:${LOCAL_PORT}`
+}
 
 /** Đường dẫn do API trả về (ví dụ ảnh nền) thành địa chỉ trình duyệt tải được. */
 export const apiUrl = (path: string) => `${serverUrl()}${path}`
@@ -64,10 +72,11 @@ async function request<T>(path: string, init: RequestInit & { json?: unknown } =
     body = JSON.stringify(init.json)
   }
 
+  const url = apiUrl(path)
   let response: Response
   try {
     // `include`: server ở địa chỉ khác trang web, cookie đăng nhập vẫn phải được gửi.
-    response = await fetch(apiUrl(path), { ...init, headers, body, credentials: 'include' })
+    response = await fetch(url, { ...init, headers, body, credentials: 'include' })
   } catch (error) {
     if (init.signal?.aborted) throw error
     throw new ApiError(NETWORK_ERROR, 0, 'network', null)

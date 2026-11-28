@@ -18,6 +18,13 @@ describe('apiUrl', () => {
     expect(apiUrl('/songs')).toBe(`http://${hostname}:8000/songs`)
   })
 
+  it('trên tên miền thật mà chưa cấu hình thì báo lỗi thay vì gọi một địa chỉ treo', async () => {
+    vi.stubEnv('VITE_API_URL', '')
+    vi.stubGlobal('window', { location: { protocol: 'https:', hostname: 'web.example.com' } })
+    const apiUrl = await loadApiUrl()
+    expect(() => apiUrl('/auth/me')).toThrow('VITE_API_URL')
+  })
+
   it('dùng địa chỉ đã cấu hình, bỏ dấu / thừa', async () => {
     vi.stubEnv('VITE_API_URL', 'https://api.example.com/')
     const apiUrl = await loadApiUrl()

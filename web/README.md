@@ -24,8 +24,8 @@ Trình duyệt gọi thẳng server. Đặt địa chỉ server **trước khi b
 - Docker: `docker build --build-arg VITE_API_URL=https://api.example.com -t church-slide-web .`
   Cổng lắng nghe đổi bằng biến `PORT` (mặc định 80).
 
-Quên đặt `VITE_API_URL` thì trang web sẽ tìm server ở cổng 8000 của chính tên miền nó và báo
-không kết nối được.
+Build trên Vercel mà thiếu `VITE_API_URL` (hoặc thiếu `https://`) sẽ dừng với thông báo lỗi.
+Nơi khác thì trang web báo chưa có địa chỉ server khi mở.
 
 Ở server cần `ALLOWED_HOSTS=api.example.com` và `ALLOWED_ORIGINS=https://slide.example.com`.
 
