@@ -1,0 +1,9 @@
+# ${PORT} được thay bằng biến môi trường khi container khởi động.
+server {
+  listen ${PORT};
+  root /usr/share/nginx/html;
+
+  location / {
+    try_files $uri /index.html;
+  }
+}

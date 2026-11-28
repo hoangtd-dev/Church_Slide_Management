@@ -1,0 +1,26 @@
+# Chạy cả hai phần trên máy. Khi deploy, server/ và web/ được build và chạy riêng.
+services:
+  server:
+    build: ./server
+    # Tài khoản đăng nhập và các tùy chọn: server/.env
+    env_file: ./server/.env
+    environment:
+      # Đặt cố định để bản chạy trên máy luôn dùng được, kể cả khi .env có giá trị để deploy.
+      PORT: 8000
+      DATA_DIR: /srv/data
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      COOKIE_SAMESITE: lax
+    volumes:
+      # Bài hát và template nằm ở server/data trên máy: sao lưu bằng cách chép thư mục này.
+      - ./server/data:/srv/data
+    ports:
+      # Trình duyệt gọi thẳng cổng này. Chỉ mở cho chính máy này (http, không mã hóa).
+      - "127.0.0.1:8000:8000"
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - server

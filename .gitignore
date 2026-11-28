@@ -1,0 +1,23 @@
+# Bí mật
+.env
+.env.*
+!.env.example
+
+# Dữ liệu của app: lời bài hát, template, khóa phiên (riêng tư, có bản quyền)
+data/
+*.pptx
+
+# Phụ thuộc và sản phẩm build
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+.pytest_cache/
+.ruff_cache/
+
+# Máy cá nhân
+.DS_Store
+*.log
+.claude/settings.local.json

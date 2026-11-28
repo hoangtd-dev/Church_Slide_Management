@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+python-multipart>=0.0.9
+httpx>=0.27
+lxml>=5.2
+pillow>=10.4
+# Chỉ dùng để MỞ ĐỌC khi kiểm tra file, không dùng để gán text.
+python-pptx>=1.0
