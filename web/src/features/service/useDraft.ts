@@ -32,5 +32,6 @@ export function useDraft() {
   }, [])
 
   const reset = useCallback(() => setDraft(newDraft()), [])
-  return { draft, update, reset }
+  const restore = useCallback((previous: Draft) => setDraft(previous), [])
+  return { draft, update, reset, restore }
 }

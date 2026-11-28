@@ -1,13 +1,13 @@
 /** Màn hình tạo slide: wizard một trang, các bước 1→4, xem trước và tạo file. */
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Plus, RotateCcw } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge, Button, IconButton, PageHeader, useConfirm } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useDebounced } from '../../lib/hooks'
 import { displayDate } from '../../lib/date'
 import { useSongs, useTemplate } from '../../lib/queries'
-import { draftBlockers, toConfig } from './draft'
+import { draftBlockers, toConfig, type Draft } from './draft'
 import { ReadingStep } from './ReadingStep'
 import { ResultView } from './ResultView'
 import { SermonStep } from './SermonStep'
@@ -18,7 +18,7 @@ import { SummaryPanel } from './SummaryPanel'
 import { useDraft } from './useDraft'
 
 export function CreateServicePage() {
-  const { draft, update, reset } = useDraft()
+  const { draft, update, reset, restore } = useDraft()
   const [confirm, confirmDialog] = useConfirm()
   const template = useTemplate()
   const templateVersion = template.data?.template.version
@@ -38,16 +38,30 @@ export function CreateServicePage() {
 
   // File vừa tạo chỉ tồn tại ở đây; rời trang là mất.
   const generate = useMutation({
-    mutationFn: () => api.services.generate(config),
-    onSuccess: () => window.scrollTo({ top: 0 }),
+    mutationFn: (source: Draft) => api.services.generate(toConfig(source)),
+    onSuccess: () => {
+      // Tạo xong là biểu mẫu trống cho lần sau.
+      reset()
+      window.scrollTo({ top: 0 })
+    },
   })
 
   if (generate.data) {
+    /** Lấy lại đúng các lựa chọn đã dùng để tạo file, khi cần sửa. */
+    const edit = () => {
+      restore(generate.variables)
+      generate.reset()
+    }
     return (
       <div className="space-y-4">
-        <Button variant="ghost" icon={ArrowLeft} onClick={() => generate.reset()}>
-          Chỉnh sửa
-        </Button>
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="ghost" icon={ArrowLeft} onClick={edit}>
+            Sửa lại
+          </Button>
+          <Button icon={Plus} onClick={() => generate.reset()}>
+            Tạo slide mới
+          </Button>
+        </div>
         <ResultView deck={generate.data} generatedAt={generate.submittedAt} />
       </div>
     )
@@ -102,7 +116,7 @@ export function CreateServicePage() {
             ]}
             generateError={detailed}
             isGenerating={generate.isPending}
-            onGenerate={() => generate.mutate()}
+            onGenerate={() => generate.mutate(draft)}
           />
         </aside>
       </div>
