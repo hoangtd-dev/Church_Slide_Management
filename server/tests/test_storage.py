@@ -7,6 +7,7 @@ from app.domain.library import CapacityLevel, LibraryLimits, storage_status
 from app.domain.models import Section
 from app.domain.records import SongRecord
 from app.errors import StorageError
+from app.infra.disk_files import DiskFileStore
 from app.infra.json_songs import JsonSongRepository
 
 
@@ -21,20 +22,24 @@ def path(tmp_path):
     return tmp_path / "data" / "songs.json"
 
 
+def on_disk(path) -> JsonSongRepository:
+    return JsonSongRepository(DiskFileStore(path.parent))
+
+
 def test_songs_survive_a_restart(path):
-    repository = JsonSongRepository(path)
+    repository = on_disk(path)
     assert repository.all() == [] and repository.size_bytes() == 0
 
     saved = song("a").model_copy(update={"manual_sections": [Section(lines=["Một"])]})
     repository.add([saved])
 
-    assert JsonSongRepository(path).all() == [saved]
+    assert on_disk(path).all() == [saved]
     assert "Lời có dấu" in path.read_text(encoding="utf-8")  # đọc được bằng mắt
     assert repository.size_bytes() == path.stat().st_size
 
 
 def test_update_and_delete(path):
-    repository = JsonSongRepository(path)
+    repository = on_disk(path)
     repository.add([song("a"), song("b")])
 
     assert repository.update(song("a", "Mới"))
@@ -45,7 +50,7 @@ def test_update_and_delete(path):
 
 
 def test_previous_version_is_kept_as_backup(path):
-    repository = JsonSongRepository(path)
+    repository = on_disk(path)
     repository.add([song("a")])
     before = path.read_bytes()
 
@@ -59,7 +64,7 @@ def test_previous_version_is_kept_as_backup(path):
 def test_unreadable_file_is_never_overwritten(path, content):
     path.parent.mkdir()
     path.write_bytes(content)
-    repository = JsonSongRepository(path)
+    repository = on_disk(path)
 
     with pytest.raises(StorageError):
         repository.add([song("a")])
@@ -68,7 +73,7 @@ def test_unreadable_file_is_never_overwritten(path, content):
 
 
 def test_concurrent_writes_do_not_lose_songs(path):
-    repository = JsonSongRepository(path)
+    repository = on_disk(path)
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda n: repository.add([song(str(n))]), range(40)))
     assert len(repository.all()) == 40

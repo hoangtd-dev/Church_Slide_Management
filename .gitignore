@@ -21,3 +21,6 @@ __pycache__/
 .DS_Store
 *.log
 .claude/settings.local.json
+
+# Thư mục của lệnh vercel
+.vercel/

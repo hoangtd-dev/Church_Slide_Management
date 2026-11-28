@@ -5,8 +5,9 @@ from fastapi.testclient import TestClient
 
 from app.config import AppConfig
 from app.container import assemble
+from app.infra.disk_files import DiskFileStore
+from app.infra.file_templates import FileTemplateRepository
 from app.infra.json_songs import JsonSongRepository
-from app.infra.local_templates import LocalTemplateRepository
 from app.main import create_app
 from app.pptx.validator import validate_package
 from tests import fakes
@@ -27,9 +28,9 @@ def world(tmp_path):
     world = {"source": fakes.FakeSource(CHAPTERS), "renderer": fakes.FakeRenderer()}
     container = assemble(
         config,
-        templates=LocalTemplateRepository(tmp_path / "template"),
-        songs=JsonSongRepository(tmp_path / "songs.json"),
-        session_secret=b"k" * 32,
+        templates=FileTemplateRepository(DiskFileStore(tmp_path)),
+        songs=JsonSongRepository(DiskFileStore(tmp_path)),
+        load_secret=lambda: b"k" * 32,
         **world,
     )
     world["data"] = tmp_path
@@ -324,11 +325,11 @@ def separate(tmp_path):
         )
         container = assemble(
             config,
-            templates=LocalTemplateRepository(tmp_path / "template"),
-            songs=JsonSongRepository(tmp_path / "songs.json"),
+            templates=FileTemplateRepository(DiskFileStore(tmp_path)),
+            songs=JsonSongRepository(DiskFileStore(tmp_path)),
             source=fakes.FakeSource(CHAPTERS),
             renderer=fakes.FakeRenderer(),
-            session_secret=b"k" * 32,
+            load_secret=lambda: b"k" * 32,
         )
         return TestClient(create_app(container, config), base_url=SERVER)
 

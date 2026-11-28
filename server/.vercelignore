@@ -1,0 +1,9 @@
+# Không đưa lên Vercel khi deploy bằng lệnh `vercel` từ máy.
+.env
+.env.*
+data
+.venv
+tests
+__pycache__
+.pytest_cache
+.ruff_cache

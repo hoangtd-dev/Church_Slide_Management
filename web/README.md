@@ -17,7 +17,9 @@ npm test && npm run build
 Trình duyệt gọi thẳng server. Đặt địa chỉ server **trước khi build** (xem
 [.env.example](.env.example)); đổi địa chỉ thì phải build lại.
 
-- Hosting tĩnh: đặt biến `VITE_API_URL=https://api.example.com`, lệnh `npm run build`, thư mục
+- Vercel: tạo project thứ hai từ cùng repository, *Root Directory* là `web`, thêm biến
+  `VITE_API_URL` rồi deploy. [vercel.json](vercel.json) lo việc trả `index.html` cho trang con.
+- Hosting tĩnh khác: đặt biến `VITE_API_URL=https://api.example.com`, lệnh `npm run build`, thư mục
   xuất `dist/`, và trả `index.html` cho mọi đường dẫn không khớp file.
 - Docker: `docker build --build-arg VITE_API_URL=https://api.example.com -t church-slide-web .`
   Cổng lắng nghe đổi bằng biến `PORT` (mặc định 80).
@@ -31,7 +33,7 @@ không kết nối được.
 
 - **Nên dùng chung tên miền gốc** (`slide.example.com` và `api.example.com`): đăng nhập chạy
   trên mọi trình duyệt với cấu hình mặc định.
-- **Khác tên miền gốc** (ví dụ hai địa chỉ miễn phí của hai nhà cung cấp): server cần
+- **Khác tên miền gốc** (kể cả hai địa chỉ `*.vercel.app`, vốn được tính là hai site): server cần
   `COOKIE_SAMESITE=none`, nhưng cookie đăng nhập thành cookie bên thứ ba nên Safari (cả trên
   iPhone) và một số trình duyệt chặn, không đăng nhập được.
 

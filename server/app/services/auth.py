@@ -26,13 +26,15 @@ class AuthService:
         self,
         username: str,
         password: str,
-        secret: bytes,
+        load_secret: Callable[[], bytes],
         session_seconds: int,
         clock: Callable[[], float] = time.time,
     ):
         self._username = username
         self._password = password
-        self._secret = secret
+        # Chỉ đọc khóa khi cần (kho trên mạng chỉ truy cập được trong lúc xử lý yêu cầu).
+        self._load_secret = load_secret
+        self._secret: bytes | None = None
         self.session_seconds = session_seconds
         self._clock = clock
         self._lock = threading.Lock()
@@ -77,4 +79,6 @@ class AuthService:
 
     def _sign(self, expires: str) -> str:
         message = "\0".join((expires, self._username, self._password)).encode("utf-8")
+        if self._secret is None:
+            self._secret = self._load_secret()
         return hmac.new(self._secret, message, hashlib.sha256).hexdigest()

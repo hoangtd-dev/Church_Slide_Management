@@ -5,6 +5,7 @@ import logging
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from vercel.headers import set_headers
 
 from app.api.deps import require_user
 from app.api.routes import auth, bible, services, songs, templates
@@ -28,6 +29,12 @@ def create_app(container: Container | None = None, config: AppConfig | None = No
 
     app = FastAPI(title="Church Slide API")
     app.state.container = container
+
+    @app.middleware("http")
+    async def share_request_headers(request: Request, call_next):
+        # Trên Vercel, thư viện Blob lấy token ngắn hạn từ header của yêu cầu đang xử lý.
+        set_headers(request.headers)
+        return await call_next(request)
 
     # Đăng ký trước `protect` để nằm trong lớp CORS: nếu không, trình duyệt không đọc được lỗi
     # 500 từ trang web khác địa chỉ và báo nhầm là mất kết nối.

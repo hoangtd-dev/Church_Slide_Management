@@ -3,6 +3,7 @@ import stat
 import pytest
 
 from app.errors import AuthNotConfiguredError, TooManyAttemptsError, UnauthorizedError
+from app.infra.disk_files import DiskFileStore
 from app.infra.secret import load_or_create_secret
 from app.services.auth import LOCK_SECONDS, MAX_FAILURES, AuthService
 
@@ -17,7 +18,7 @@ class Clock:
 
 
 def service(username="admin", password="bi-mat", secret=SECRET, clock=None):
-    return AuthService(username, password, secret, 3600, clock or Clock())
+    return AuthService(username, password, lambda: secret, 3600, clock or Clock())
 
 
 def test_token_is_valid_until_it_expires():
@@ -73,7 +74,8 @@ def test_repeated_failures_lock_login_for_a_while():
 
 def test_secret_is_created_once_and_kept_private(tmp_path):
     path = tmp_path / "data" / "session.key"
-    secret = load_or_create_secret(path)
+    files = DiskFileStore(path.parent)
+    secret = load_or_create_secret(files)
 
-    assert len(secret) == 32 and load_or_create_secret(path) == secret
+    assert len(secret) == 32 and load_or_create_secret(files) == secret
     assert stat.S_IMODE(path.stat().st_mode) == 0o600

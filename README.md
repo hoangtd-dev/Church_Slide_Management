@@ -17,6 +17,8 @@ trình duyệt ──> web (file tĩnh React, nginx)
                                 └─> vietchristian.com
 ```
 
+Trên Vercel, server lưu dữ liệu trong Vercel Blob thay cho `server/data`.
+
 Hai phần không dùng chung mã nguồn hay file cấu hình. Trình duyệt tải trang từ web rồi gọi
 thẳng tới server.
 

@@ -20,37 +20,61 @@ Kiểm tra: `./.venv/bin/pytest && ./.venv/bin/ruff check .` (một số test pp
 
 ## Deploy
 
-Build image từ thư mục này (`docker build -t church-slide-server .`, trên nền tảng triển khai
-thì đặt *root directory* là `server`). Cần:
-
-1. **Ổ đĩa bền** gắn vào `/srv/data`, ghi được bởi uid 1000. Không có thì mỗi lần deploy là mất
-   bài hát và template. Nền tảng không cho gắn ổ đĩa (serverless) không dùng được.
-2. **Một instance, một worker**: dữ liệu là file và giới hạn tốc độ tra Kinh Thánh nằm trong
-   bộ nhớ.
-3. **HTTPS** ở phía trước (mật khẩu đi trong yêu cầu đăng nhập).
-4. Biến môi trường:
+Hai cách, khác nhau ở nơi lưu bài hát và template. Cả hai đều cần các biến môi trường sau:
 
 | Biến | Ý nghĩa |
 |---|---|
 | `APP_USERNAME`, `APP_PASSWORD` | Bắt buộc. Dùng mật khẩu dài, ngẫu nhiên |
-| `ALLOWED_HOSTS` | Bắt buộc. Tên miền của server, ví dụ `api.example.com` |
+| `ALLOWED_HOSTS` | Bắt buộc. Tên miền của server (không có `https://`), ví dụ `api.example.com` |
 | `ALLOWED_ORIGINS` | Bắt buộc. Địa chỉ trang web, ví dụ `https://slide.example.com` |
 | `COOKIE_SAMESITE` | `lax` (mặc định) hoặc `none`, xem [web/README.md](../web/README.md) |
-| `PORT` | Cổng lắng nghe, mặc định 8000 |
 | `SESSION_DAYS`, `SONGS_MAX_COUNT`, `SONGS_MAX_MB`, `BIBLE_MIN_INTERVAL` | Xem [.env.example](.env.example) |
 
 Kiểm tra sống: `GET /health`. Yêu cầu này cũng bị xét `Host`, nên nếu nền tảng gọi bằng tên
 khác thì thêm tên đó vào `ALLOWED_HOSTS`.
 
-Chuyển dữ liệu từ máy lên: chép `data/songs.json` và `data/template/template.pptx` vào ổ đĩa
-của server, hoặc tải template ở trang web rồi nhập lại bài hát. Không cần chép `session.key`.
+### Vercel
+
+1. Tạo project từ repository, đặt *Root Directory* là `server`. Vercel dùng `index.py` làm điểm
+   vào và cài thư viện từ `requirements.txt`. Đừng thêm `pyproject.toml` không khai báo thư
+   viện: Vercel sẽ ưu tiên nó và không cài gì.
+2. Vào tab **Storage**, tạo một **Blob** store loại **Private** rồi kết nối với project này.
+   Vercel tự thêm biến để server dùng Blob (`BLOB_STORE_ID` hoặc `BLOB_READ_WRITE_TOKEN`).
+3. Thêm các biến môi trường ở bảng trên, rồi **Redeploy** (biến chỉ có hiệu lực ở lần deploy
+   sau).
+4. Mở trang web, tải template và nhập bài hát.
+
+Khác với bản chạy trên máy:
+
+- Không có LibreOffice nên **không có ảnh kiểm tra**; file `.pptx` vẫn tạo bình thường.
+- Mỗi request và response tối đa **4,5 MB**, nên file mẫu phải nhỏ hơn mức đó. File slide trả
+  về được mã hóa nên to thêm một phần ba: giữ file mẫu dưới khoảng 3 MB là an toàn.
+- Có thể có nhiều instance chạy song song: hai người cùng sửa thư viện đúng một lúc thì lần lưu
+  sau ghi đè lần trước. Giới hạn đăng nhập sai và tốc độ tra Kinh Thánh tính riêng từng
+  instance.
+- Gói miễn phí giới hạn số lần đọc ghi Blob mỗi tháng; xem
+  [mức hiện hành](https://vercel.com/docs/vercel-blob/usage-and-pricing).
+
+### Máy chủ có ổ đĩa (Docker)
+
+Build image từ thư mục này (`docker build -t church-slide-server .`). Cần:
+
+1. **Ổ đĩa bền** gắn vào `/srv/data`, ghi được bởi uid 1000. Không có thì mỗi lần deploy là mất
+   bài hát và template.
+2. **Một instance, một worker**: dữ liệu là file và giới hạn tốc độ tra Kinh Thánh nằm trong
+   bộ nhớ.
+3. **HTTPS** ở phía trước (mật khẩu đi trong yêu cầu đăng nhập).
+
+Cổng lắng nghe đổi bằng biến `PORT` (mặc định 8000). Chuyển dữ liệu từ máy lên: chép
+`data/songs.json` và `data/template/template.pptx` vào ổ đĩa của server. Không cần chép
+`session.key`.
 
 ### Đăng nhập
 
 Một tài khoản dùng chung. Để trống thì không ai vào được. Đổi tên hoặc mật khẩu rồi khởi động
 lại là mọi phiên cũ hết hiệu lực. Nhập sai 5 lần trong một phút thì đăng nhập bị khóa tạm 60
 giây (khóa chung, không theo địa chỉ IP). Phiên nằm trong cookie HttpOnly, ký bằng khóa
-`session.key` trong thư mục dữ liệu; xóa file này (rồi khởi động lại) cũng đăng xuất tất cả.
+`session.key` lưu cùng dữ liệu; xóa file này (rồi khởi động lại) cũng đăng xuất tất cả.
 
 ## Template
 
@@ -68,6 +92,8 @@ và slide Kinh Thánh không lấy từ file mẫu mà theo
 phải sửa các số ở đó.
 
 ## Dữ liệu được lưu
+
+Trên ổ đĩa là thư mục dưới đây; trên Vercel là các file cùng tên trong Blob store.
 
 ```
 server/data/                   # đổi bằng DATA_DIR; không đưa vào git
@@ -141,7 +167,7 @@ ServiceConfig → resolver (lời + câu Kinh Thánh) → composer → SlideSpec
 |---|---|---|
 | `app/domain` | Quy tắc thuần: làm sạch lời, chia slide, địa chỉ, hình học, sức chứa | chỉ chính nó |
 | `app/pptx` | Phân tích, dựng và kiểm tra file OOXML | domain |
-| `app/infra` | File trên đĩa, vietchristian, LibreOffice (theo `ports.py`) | domain |
+| `app/infra` | Lưu file (đĩa, Vercel Blob), vietchristian, LibreOffice (theo `ports.py`) | domain |
 | `app/services` | Use case, điều phối | domain, pptx, giao diện ở `ports.py` |
 | `app/api` | Router HTTP, đăng nhập, chặn yêu cầu từ nguồn lạ | services |
 

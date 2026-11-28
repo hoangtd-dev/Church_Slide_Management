@@ -23,8 +23,11 @@ class AppConfig(BaseSettings):
     app_password: SecretStr = SecretStr("")
     session_days: int = 30
 
-    # Nơi lưu bài hát và template.
+    # Nơi lưu bài hát và template trên ổ đĩa.
     data_dir: Path = _SERVER_DIR / "data"
+    # Vercel tự đặt một trong hai khi kết nối Blob store; khi đó dữ liệu nằm trong Blob.
+    blob_store_id: str = ""
+    blob_read_write_token: SecretStr = SecretStr("")
     # Ngưỡng của file bài hát; đạt 80% là bắt đầu cảnh báo.
     songs_max_count: int = 1000
     songs_max_mb: float = 2.0
@@ -47,6 +50,10 @@ class AppConfig(BaseSettings):
         if "*" in value:
             raise ValueError("ALLOWED_ORIGINS không nhận dấu *; hãy ghi đúng địa chỉ trang web.")
         return value
+
+    @property
+    def uses_blob(self) -> bool:
+        return bool(self.blob_store_id or self.blob_read_write_token.get_secret_value())
 
     @property
     def hosts(self) -> list[str]:

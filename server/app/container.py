@@ -1,13 +1,22 @@
 """Nơi duy nhất ráp các hiện thực hạ tầng vào service (composition root)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
 from app.config import AppConfig
 from app.domain.layout import LayoutSettings
+from app.infra.blob_files import BlobFileStore
+from app.infra.disk_files import DiskFileStore
+from app.infra.file_templates import FileTemplateRepository
 from app.infra.json_songs import JsonSongRepository
-from app.infra.local_templates import LocalTemplateRepository
-from app.infra.ports import BibleSource, DeckRenderer, SongRepository, TemplateRepository
+from app.infra.ports import (
+    BibleSource,
+    DeckRenderer,
+    FileStore,
+    SongRepository,
+    TemplateRepository,
+)
 from app.infra.renderer import LibreOfficeRenderer
 from app.infra.secret import load_or_create_secret
 from app.infra.vietchristian import VietChristianSource
@@ -37,7 +46,7 @@ def assemble(
     songs: SongRepository,
     source: BibleSource,
     renderer: DeckRenderer,
-    session_secret: bytes,
+    load_secret: Callable[[], bytes],
 ) -> Container:
     template_service = TemplateService(templates)
     bible_service = BibleService(source)
@@ -51,7 +60,7 @@ def assemble(
         auth=AuthService(
             config.app_username,
             config.app_password.get_secret_value(),
-            session_secret,
+            load_secret,
             config.session_days * 24 * 3600,
         ),
         songs=SongService(songs, config.song_limits),
@@ -64,11 +73,12 @@ def assemble(
 
 
 def build_production_container(config: AppConfig) -> Container:
+    files: FileStore = BlobFileStore() if config.uses_blob else DiskFileStore(config.data_dir)
     return assemble(
         config,
-        templates=LocalTemplateRepository(config.data_dir / "template"),
-        songs=JsonSongRepository(config.data_dir / "songs.json"),
+        templates=FileTemplateRepository(files),
+        songs=JsonSongRepository(files),
         source=VietChristianSource(config.bible_base_url, config.bible_min_interval),
         renderer=LibreOfficeRenderer(),
-        session_secret=load_or_create_secret(config.data_dir / "session.key"),
+        load_secret=lambda: load_or_create_secret(files),
     )

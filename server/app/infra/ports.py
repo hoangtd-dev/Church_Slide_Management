@@ -1,12 +1,29 @@
 """Giao diện mà tầng service cần; hiện thực nằm ở các module cùng thư mục.
 
-Muốn chuyển sang cơ sở dữ liệu sau này: viết lớp mới thỏa các giao diện lưu trữ bên dưới
-rồi thay trong `app/container.py`.
+Bài hát và template là vài file trong một `FileStore` (đĩa hoặc Vercel Blob). Muốn chuyển sang
+cơ sở dữ liệu sau này: viết lớp mới thỏa `SongRepository` rồi thay trong `app/container.py`.
 """
 
 from typing import Protocol
 
 from app.domain.records import SongRecord, TemplateRecord
+
+
+class FileStore(Protocol):
+    """Kho vài file nhỏ, gọi theo đường dẫn tương đối dùng dấu `/`."""
+
+    def stamp(self, name: str) -> str | None:
+        """Dấu hiệu rẻ tiền, đổi khi nội dung đổi; None nếu chưa có file."""
+
+    def size(self, name: str) -> int:
+        """Kích thước file; 0 nếu chưa có."""
+
+    def read(self, name: str) -> bytes | None: ...
+    def write(self, name: str, data: bytes) -> None:
+        """Ghi đè; không bao giờ để lại file ghi dở."""
+
+    def create(self, name: str, data: bytes) -> bool:
+        """Ghi nếu file chưa có; False nếu đã có sẵn."""
 
 
 class TemplateRepository(Protocol):
