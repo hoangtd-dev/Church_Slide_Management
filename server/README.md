@@ -30,7 +30,8 @@ Hai cách, khác nhau ở nơi lưu bài hát và template. Cả hai đều cầ
 | `COOKIE_SAMESITE` | `lax` (mặc định) hoặc `none`, xem [web/README.md](../web/README.md) |
 | `SESSION_DAYS`, `SONGS_MAX_COUNT`, `SONGS_MAX_MB`, `BIBLE_MIN_INTERVAL` | Xem [.env.example](.env.example) |
 
-Kiểm tra sống: `GET /health`. Yêu cầu này cũng bị xét `Host`, nên nếu nền tảng gọi bằng tên
+Kiểm tra sống: `GET /health`; trường `storage` là `blob` hoặc `disk` (trên Vercel phải là
+`blob`). Yêu cầu này cũng bị xét `Host`, nên nếu nền tảng gọi bằng tên
 khác thì thêm tên đó vào `ALLOWED_HOSTS`.
 
 ### Vercel

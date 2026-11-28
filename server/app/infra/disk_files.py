@@ -25,8 +25,10 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 
 class DiskFileStore:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, write_help: str = ""):
         self._root = root
+        # Gợi ý thêm vào thông báo khi không ghi được.
+        self._write_help = write_help
 
     def stamp(self, name: str) -> str | None:
         try:
@@ -51,10 +53,8 @@ class DiskFileStore:
         try:
             _atomic_write(self._root / name, data)
         except OSError as error:
-            raise StorageError(
-                f"Không ghi được {name}. Nơi chạy server cần ổ đĩa ghi được "
-                "(trên Vercel: kết nối một Blob store với project)."
-            ) from error
+            message = f"Không ghi được {name} vào ổ đĩa. {self._write_help}".strip()
+            raise StorageError(message) from error
 
     def create(self, name: str, data: bytes) -> bool:
         # Đủ an toàn vì chỉ một tiến trình server dùng thư mục dữ liệu.

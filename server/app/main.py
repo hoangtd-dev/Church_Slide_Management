@@ -61,7 +61,8 @@ def create_app(container: Container | None = None, config: AppConfig | None = No
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok"}
+        # `storage` cho biết ngay server đã nhận cấu hình Blob hay chưa.
+        return {"status": "ok", "storage": "blob" if config.uses_blob else "disk"}
 
     app.include_router(auth.router)
     for module in (templates, songs, bible, services):

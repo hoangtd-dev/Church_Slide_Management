@@ -1,6 +1,7 @@
 """Nơi duy nhất ráp các hiện thực hạ tầng vào service (composition root)."""
 
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -72,8 +73,26 @@ def assemble(
     )
 
 
+def _missing_blob_help(variables: Iterable[str]) -> str:
+    """Giải thích vì sao đang dùng ổ đĩa; chỉ nêu tên biến, không bao giờ nêu giá trị."""
+    related = sorted(
+        name
+        for name in variables
+        if "BLOB" in name.upper() or name.upper().endswith(("STORE_ID", "READ_WRITE_TOKEN"))
+    )
+    return (
+        "Server chưa dùng Vercel Blob vì không thấy biến BLOB_STORE_ID hay "
+        f"BLOB_READ_WRITE_TOKEN (biến liên quan đang thấy: {', '.join(related) or 'không có'}). "
+        "Thêm biến cho đúng project server, môi trường Production, rồi Redeploy."
+    )
+
+
 def build_production_container(config: AppConfig) -> Container:
-    files: FileStore = BlobFileStore() if config.uses_blob else DiskFileStore(config.data_dir)
+    files: FileStore = (
+        BlobFileStore()
+        if config.uses_blob
+        else DiskFileStore(config.data_dir, _missing_blob_help(os.environ))
+    )
     return assemble(
         config,
         templates=FileTemplateRepository(files),

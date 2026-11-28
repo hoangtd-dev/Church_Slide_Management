@@ -160,6 +160,33 @@ def test_starting_up_touches_no_storage(tmp_path):
     assert not (tmp_path / "data").exists()
 
 
+def test_health_tells_which_storage_is_used(tmp_path):
+    for settings, storage in (({}, "disk"), ({"blob_store_id": "store_x"}, "blob")):
+        config = AppConfig(_env_file=None, data_dir=tmp_path, **settings)
+        app = create_app(build_production_container(config), config)
+        response = TestClient(app, base_url="http://localhost").get("/health")
+        assert response.json() == {"status": "ok", "storage": storage}
+
+
+def test_unwritable_disk_names_related_variables_but_no_values(tmp_path, monkeypatch):
+    monkeypatch.delenv("BLOB_STORE_ID", raising=False)
+    monkeypatch.delenv("BLOB_READ_WRITE_TOKEN", raising=False)
+    monkeypatch.setenv("MYBLOB_STORE_ID", "gia-tri-bi-mat")
+    read_only = tmp_path / "read-only"
+    read_only.mkdir(mode=0o500)  # giống ổ đĩa của Vercel: đọc được, không ghi được
+    config = AppConfig(
+        _env_file=None, data_dir=read_only / "data", app_username="u", app_password="p"
+    )
+    app = create_app(build_production_container(config), config)
+
+    client = TestClient(app, base_url="http://localhost")
+    response = client.post("/auth/login", json={"username": "u", "password": "p"})
+
+    message = response.json()["message"]
+    assert response.status_code == 500 and "MYBLOB_STORE_ID" in message
+    assert "gia-tri-bi-mat" not in message
+
+
 def test_request_headers_reach_the_blob_library(tmp_path):
     config = AppConfig(_env_file=None, data_dir=tmp_path)
     app = create_app(build_production_container(config), config)
