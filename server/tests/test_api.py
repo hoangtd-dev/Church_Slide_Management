@@ -49,7 +49,7 @@ def client(world):
 def song_ids(client):
     """Hai bài trong thư viện: một bài có lời, một bài thiếu lời."""
     values = [
-        {"title": "Có lời", "raw_lyrics": "1. Câu một\nCâu hai"},
+        {"title": "Có lời", "raw_lyrics": "1. Câu một\nCâu hai", "approve": True},
         {"title": "Thiếu lời"},
     ]
     response = client.post("/songs/import", json={"songs": values})
@@ -288,6 +288,61 @@ def test_library_warns_when_nearly_full_but_still_saves(client):
         "exceeded",
         "exceeded",
     ]
+
+
+# ------------------------------------------------------------------ Duyệt lời
+
+PASTED = {"title": "Chép từ mạng", "raw_lyrics": "1. Câu một\nCâu hai"}
+
+
+def test_new_songs_wait_for_review(client):
+    assert client.post("/songs", json=PASTED).json()["approved"] is False
+    imported = client.post("/songs/import", json={"songs": [PASTED]}).json()
+    assert imported[0]["approved"] is False
+
+
+def test_unreviewed_lyrics_only_raise_a_warning_until_approved(client, uploaded):
+    song = client.post("/songs", json=PASTED).json()
+    config = service_config(song["id"])
+
+    def warnings() -> list[str]:
+        response = client.post("/services/generate", json=config)
+        assert response.status_code == 200, response.text
+        issues = response.json()["report"]["issues"]
+        return [i["severity"] for i in issues if i["code"] == "song_not_approved"]
+
+    assert warnings() == ["warning"]
+    approved = client.put(f"/songs/{song['id']}", json={**PASTED, "approve": True})
+    assert approved.json()["approved"] is True
+    assert warnings() == []
+
+
+def test_title_only_slides_need_no_review(client, uploaded):
+    song = client.post("/songs", json=PASTED).json()
+    config = service_config(song["id"])
+    config["config"]["songs"][0]["skip_lyrics"] = True
+    preview = client.post("/services/preview", json=config).json()
+    assert "song_not_approved" not in [i["code"] for i in preview["issues"]]
+
+
+def test_changing_lyrics_withdraws_the_approval(client):
+    song = client.post("/songs", json={**PASTED, "approve": True}).json()
+    url = f"/songs/{song['id']}"
+
+    renamed = client.put(url, json={**PASTED, "title": "Tên mới"}).json()
+    assert renamed["approved"] is True
+    changed = client.put(url, json={**PASTED, "raw_lyrics": "Lời khác"}).json()
+    assert changed["approved"] is False
+    hand_edit = {"type": "V", "lines": ["Sửa tay"]}
+    again = client.put(url, json={**PASTED, "manual_sections": [hand_edit], "approve": True})
+    assert again.json()["approved"] is True
+    assert client.put(url, json=PASTED).json()["approved"] is False
+
+
+def test_a_song_without_lyrics_cannot_be_approved(client):
+    response = client.post("/songs", json={"title": "Trống", "approve": True})
+    assert response.status_code == 400 and "chưa có lời" in response.json()["message"]
+    assert client.get("/songs").json()["songs"] == []
 
 
 def test_broken_song_file_is_reported(world, client):

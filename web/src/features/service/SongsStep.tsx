@@ -17,15 +17,12 @@ import {
   Switch,
 } from '../../components/ui'
 import { useSongs } from '../../lib/queries'
+import { hasLyrics, needsReview } from '../../lib/song'
 import { searchKey } from '../../lib/text'
 import type { Preview, Song, SongChoice } from '../../lib/types'
 import type { UpdateDraft } from './useDraft'
 
 const MAX_SUGGESTIONS = 8
-
-function hasLyrics(song: Song): boolean {
-  return song.parsed.sections.some((s) => s.lines.length > 0)
-}
 
 function SongPicker({
   songs,
@@ -65,6 +62,7 @@ function SongPicker({
           >
             {song.title}
             {!hasLyrics(song) && <span className="text-danger">· chưa có lời</span>}
+            {needsReview(song) && <span className="text-warning">· chờ duyệt</span>}
           </Button>
         ))}
         {!!query && !matches.length && (
@@ -130,6 +128,7 @@ export function SongsStep({
         {(choice, index) => {
           const song = byId.get(choice.song_id)
           const missing = song ? !hasLyrics(song) : false
+          const unreviewed = song ? needsReview(song) && !choice.skip_lyrics : false
           const hasRepeat = !!song?.parsed.sections.some((s) => s.repeat > 1)
           return (
             <div className="space-y-2.5">
@@ -180,6 +179,14 @@ export function SongsStep({
                   />
                 )}
               </div>
+              {unreviewed && (
+                <Notice tone="warning">
+                  Lời chưa được duyệt ·{' '}
+                  <Link to="/songs" className="font-medium text-accent-fg underline">
+                    Duyệt lời
+                  </Link>
+                </Notice>
+              )}
               {missing && (
                 <Notice tone="error">
                   <div className="flex flex-wrap items-center justify-between gap-2">

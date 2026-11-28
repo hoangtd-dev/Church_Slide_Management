@@ -32,3 +32,5 @@ class SongRecord(BaseModel):
     # Có giá trị = người dùng sửa tay và khóa ghi đè; None = phân tích từ raw_lyrics.
     manual_sections: list[Section] | None = None
     created_at: datetime
+    # Thời điểm người dùng duyệt đúng phần lời đang lưu; None = chờ duyệt.
+    approved_at: datetime | None = None

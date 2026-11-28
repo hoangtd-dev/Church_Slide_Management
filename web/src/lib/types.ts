@@ -26,6 +26,8 @@ export interface Song {
   author: string | null
   raw_lyrics: string
   manual_override: boolean
+  /** Phần lời đang lưu đã được người dùng duyệt. */
+  approved: boolean
   /** Lời đã làm sạch (backend tính từ bản gốc hoặc bản sửa tay). */
   parsed: ParsedSong
   created_at: string
@@ -37,6 +39,8 @@ export interface SongInput {
   raw_lyrics: string
   /** null = phân tích tự động từ bản gốc. */
   manual_sections: Section[] | null
+  /** Duyệt phần lời đang gửi lên. */
+  approve: boolean
 }
 
 export interface StorageStatus {

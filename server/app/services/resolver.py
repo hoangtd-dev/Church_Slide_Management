@@ -80,7 +80,19 @@ class ServiceResolver:
                     choice.song_id,
                 )
                 continue
-            songs.append(ResolvedSong(choice, record.title, lyrics_of(record)))
+            lyrics = lyrics_of(record)
+            # Chỉ nhắc, không chặn. Chỉ nhắc khi lời sẽ lên slide; thiếu lời đã được báo riêng.
+            if record.approved_at is None and lyrics.has_lyrics and not choice.skip_lyrics:
+                result.issues.append(
+                    Issue(
+                        code="song_not_approved",
+                        message=f"“{record.title}” chưa được duyệt lời. Hãy kiểm tra trước khi "
+                        "trình chiếu.",
+                        part=1,
+                        ref=choice.song_id,
+                    )
+                )
+            songs.append(ResolvedSong(choice, record.title, lyrics))
 
         if len(config.songs) not in _EXPECTED_SONGS:
             result.issues.append(

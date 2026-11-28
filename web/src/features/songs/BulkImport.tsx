@@ -12,7 +12,7 @@ export function BulkImport({ onClose }: { onClose: () => void }) {
   const { importMany } = useSongMutations()
   const run = () =>
     importMany.mutate(
-      songs.map((song) => ({ ...song, author: null, manual_sections: null })),
+      songs.map((song) => ({ ...song, author: null, manual_sections: null, approve: false })),
       { onSuccess: onClose },
     )
 

@@ -1,6 +1,6 @@
 /** Thêm / sửa bài hát với xem trước trực tiếp: lời đã làm sạch, slide và cảnh báo. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, GalleryHorizontalEnd, Sparkle } from 'lucide-react'
+import { ArrowLeft, Check, GalleryHorizontalEnd, ShieldCheck, Sparkle } from 'lucide-react'
 import { useState } from 'react'
 import { IssueList } from '../../components/IssueList'
 import { SlideThumbnail } from '../../components/SlidePreview'
@@ -29,19 +29,17 @@ export function SongEditor({ song, onClose }: { song: Song | null; onClose: () =
   const [title, setTitle] = useState(song?.title ?? '')
   const [author, setAuthor] = useState(song?.author ?? '')
   const [raw, setRaw] = useState(song?.raw_lyrics ?? '')
+  const savedManual =
+    song?.manual_override && song.parsed ? sectionsToText(song.parsed.sections) : null
   /** null = tự động từ bản gốc; chuỗi = bản sửa tay đang khóa ghi đè. */
-  const [manual, setManual] = useState<string | null>(
-    song?.manual_override && song.parsed ? sectionsToText(song.parsed.sections) : null,
-  )
+  const [manual, setManual] = useState<string | null>(savedManual)
   const { save } = useSongMutations()
 
-  const input = useDebounced(
-    JSON.stringify({
-      raw,
-      parsed: manual === null ? null : { sections: textToSections(manual), warnings: [] },
-    }),
-    400,
-  )
+  const latestInput = JSON.stringify({
+    raw,
+    parsed: manual === null ? null : { sections: textToSections(manual), warnings: [] },
+  })
+  const input = useDebounced(latestInput, 400)
   const preview = useQuery({
     queryKey: ['song-preview', input],
     queryFn: ({ signal }) => {
@@ -53,33 +51,61 @@ export function SongEditor({ song, onClose }: { song: Song | null; onClose: () =
   })
   const data = preview.data
 
-  const submit = async () => {
+  // Bản duyệt chỉ còn giá trị khi lời chưa bị đổi.
+  const approved = !!song?.approved && raw === song.raw_lyrics && manual === savedManual
+  // Chỉ cho duyệt khi bản xem trước đúng với lời đang nhập.
+  const canApprove =
+    input === latestInput &&
+    !preview.isFetching &&
+    !!data?.parsed.sections.some((s) => s.lines.length > 0)
+
+  const submit = async (approve: boolean) => {
     await save.mutateAsync({
       id: song?.id,
       title: title.trim(),
       author: author.trim() || null,
       raw_lyrics: raw,
       manual_sections: manual === null ? null : textToSections(manual),
+      approve,
     })
     onClose()
   }
 
   return (
     <div className="animate-enter space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <IconButton label="Quay lại (không lưu)" icon={ArrowLeft} onClick={onClose} />
-        <h1 className="flex-1 truncate text-2xl font-semibold tracking-tight">
+        <h1 className="min-w-48 flex-1 truncate text-2xl font-semibold tracking-tight">
           {song ? 'Sửa bài hát' : 'Bài hát mới'}
         </h1>
-        <Button
-          variant="primary"
-          icon={Check}
-          disabled={!title.trim()}
-          busy={save.isPending}
-          onClick={() => void submit().catch(() => undefined)}
-        >
-          Lưu
-        </Button>
+        {/* Màn hình hẹp: cả nhóm nút xuống dòng, tiêu đề không bị cắt. */}
+        <div className="ml-auto flex items-center gap-2">
+          {approved && (
+            <Badge tone="success" icon={ShieldCheck} hint="Sửa lời thì bài cần duyệt lại.">
+              Đã duyệt
+            </Badge>
+          )}
+          <Button
+            variant={approved ? 'primary' : 'secondary'}
+            icon={Check}
+            disabled={!title.trim()}
+            busy={save.isPending && !save.variables.approve}
+            onClick={() => void submit(false).catch(() => undefined)}
+          >
+            Lưu
+          </Button>
+          {!approved && (
+            <Button
+              variant="primary"
+              icon={ShieldCheck}
+              disabled={!title.trim() || !canApprove || save.isPending}
+              busy={save.isPending && save.variables.approve}
+              onClick={() => void submit(true).catch(() => undefined)}
+            >
+              Lưu & duyệt
+            </Button>
+          )}
+        </div>
       </div>
       <ErrorNotice error={save.error} />
       <div className="grid items-start gap-4 lg:grid-cols-2">

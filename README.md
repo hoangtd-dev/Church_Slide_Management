@@ -60,6 +60,8 @@ Docker: hai tiến trình cùng ghi một file bài hát có thể làm mất th
     đoạn. Phần 3 giữ kiểu chữ của slide mẫu.
   - Chữ trên các slide được canh giữa theo cả hai chiều (slide tiêu đề dời cả đường kẻ). Câu
     bài giảng quá cao thì dịch lên vừa đủ để không chạm ô địa chỉ. Bìa giữ như mẫu.
+- Theo yêu cầu sau đặc tả: người dùng duyệt lời bài hát ở trang **Bài hát**. Bài mới và bài
+  vừa đổi lời ở trạng thái chờ duyệt; vẫn tạo được slide, kèm cảnh báo.
 - Theo yêu cầu sau đặc tả: bỏ Supabase (lưu bằng file, đăng nhập bằng tài khoản trong
   cấu hình của server); bỏ trang Lịch sử, Cấu hình và Kinh Thánh; không cache và không tải sẵn Kinh Thánh;
   chỉ có một template; không lưu file đã tạo; không còn đối chiếu với các tuần đã làm tay

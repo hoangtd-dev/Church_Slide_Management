@@ -126,11 +126,15 @@ slide nằm trong trình duyệt.
       "author": null,
       "raw_lyrics": "1. Dòng một…",
       "manual_sections": null,
-      "created_at": "2026-11-29T00:00:00Z"
+      "created_at": "2026-11-29T00:00:00Z",
+      "approved_at": null
     }
   ]
 }
 ```
+
+`approved_at` là lúc người dùng duyệt phần lời đang lưu; `null` nghĩa là chờ duyệt. Đổi lời
+thì giá trị này bị xóa.
 
 `manual_sections` khác `null` nghĩa là lời đã sửa tay và khóa ghi đè. Lời đã làm sạch không
 được lưu mà tính lại khi đọc. File hỏng thì app báo lỗi và **không ghi đè**.

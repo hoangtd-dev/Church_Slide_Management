@@ -14,6 +14,7 @@ import {
   useConfirm,
 } from '../../components/ui'
 import { useSongs, useSongStorage } from '../../lib/queries'
+import { hasLyrics, needsReview } from '../../lib/song'
 import { searchKey } from '../../lib/text'
 import type { Song } from '../../lib/types'
 import { useSongMutations } from './api'
@@ -31,7 +32,8 @@ const SORTS = {
 
 const FILTERS = {
   all: { label: 'Tất cả', test: (_: Song) => true },
-  missing: { label: 'Chưa có lời', test: (s: Song) => !s.parsed.sections.length },
+  pending: { label: 'Chờ duyệt', test: needsReview },
+  missing: { label: 'Chưa có lời', test: (s: Song) => !hasLyrics(s) },
   warnings: { label: 'Cảnh báo', test: (s: Song) => s.parsed.warnings.length > 0 },
   manual: { label: 'Sửa tay', test: (s: Song) => s.manual_override },
 }
@@ -60,7 +62,12 @@ function SongRow({
           {song.author && <span className="block truncate text-xs text-faint">{song.author}</span>}
         </span>
       </button>
-      {!song.parsed.sections.length && <Badge tone="error">Chưa có lời</Badge>}
+      {!hasLyrics(song) && <Badge tone="error">Chưa có lời</Badge>}
+      {needsReview(song) && (
+        <Badge tone="warning" hint="Mở bài, kiểm tra lời rồi bấm duyệt.">
+          Chờ duyệt
+        </Badge>
+      )}
       <div className="hidden items-center gap-1.5 sm:flex">
         {warnings.length > 0 && (
           <Badge tone="warning" hint={warnings.join('\n')}>
