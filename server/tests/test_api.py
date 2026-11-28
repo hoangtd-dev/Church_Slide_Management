@@ -384,6 +384,30 @@ def test_web_can_read_unexpected_errors(world, client, monkeypatch):
     assert response.headers["access-control-allow-origin"] == origin
 
 
+def test_vercel_domains_are_accepted_without_configuration(separate):
+    client = separate(
+        vercel_project_production_url="project.vercel.app",
+        vercel_url="project-abc123.vercel.app",
+    )
+    for host in ("project.vercel.app", "project-abc123.vercel.app", "api.example.com"):
+        assert client.get("/health", headers={"Host": host}).status_code == 200, host
+    assert client.get("/health", headers={"Host": "evil.vercel.app"}).status_code == 400
+
+
+def test_pasted_addresses_are_normalised():
+    config = AppConfig(
+        _env_file=None,
+        allowed_hosts="'https://API.example.com/', other.example.com:443",
+        allowed_origins='"https://Slide.example.com/songs", web.example.com,http://localhost:5173',
+    )
+    assert config.hosts == ["api.example.com", "other.example.com"]
+    assert config.origins == [
+        "https://slide.example.com",
+        "https://web.example.com",
+        "http://localhost:5173",
+    ]
+
+
 def test_wildcard_origin_is_rejected():
     with pytest.raises(ValueError, match="ALLOWED_ORIGINS"):
         AppConfig(_env_file=None, allowed_origins="*")

@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,7 +11,20 @@ _SERVER_DIR = Path(__file__).resolve().parents[1]
 
 
 def _comma_list(value: str) -> list[str]:
-    return [item.strip() for item in value.split(",") if item.strip()]
+    """Tách theo dấu phẩy; bỏ khoảng trắng và dấu nháy dễ dính khi dán vào bảng cấu hình."""
+    items = (item.strip().strip("'\"").strip() for item in value.split(","))
+    return [item for item in items if item]
+
+
+def _host_name(value: str) -> str:
+    """Chỉ lấy tên máy, kể cả khi người dùng dán cả địa chỉ `https://…/`."""
+    return urlsplit(value if "//" in value else f"//{value}").hostname or ""
+
+
+def _origin(value: str) -> str:
+    """Dạng trình duyệt gửi trong header Origin: `https://tên-miền`, không có đường dẫn."""
+    parts = urlsplit(value if "//" in value else f"https://{value}")
+    return f"{parts.scheme}://{parts.netloc}".lower()
 
 
 class AppConfig(BaseSettings):
@@ -34,6 +48,10 @@ class AppConfig(BaseSettings):
 
     # Tên miền mà server nhận (header Host), cách nhau bằng dấu phẩy.
     allowed_hosts: str = "localhost,127.0.0.1"
+    # Vercel tự đặt: tên miền của project, của nhánh và của bản deploy; luôn được nhận.
+    vercel_project_production_url: str = ""
+    vercel_branch_url: str = ""
+    vercel_url: str = ""
     # Địa chỉ các trang web được gọi API, ví dụ https://slide.example.com.
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     # "none" khi trang web và server khác tên miền gốc (bắt buộc chạy https).
@@ -57,12 +75,17 @@ class AppConfig(BaseSettings):
 
     @property
     def hosts(self) -> list[str]:
-        return _comma_list(self.allowed_hosts)
+        values = [
+            *_comma_list(self.allowed_hosts),
+            self.vercel_project_production_url,
+            self.vercel_branch_url,
+            self.vercel_url,
+        ]
+        return [host for host in map(_host_name, values) if host]
 
     @property
     def origins(self) -> list[str]:
-        """Dạng trình duyệt gửi trong header Origin: chữ thường, không có `/` ở cuối."""
-        return [origin.rstrip("/").lower() for origin in _comma_list(self.allowed_origins)]
+        return [_origin(value) for value in _comma_list(self.allowed_origins)]
 
     @property
     def song_limits(self) -> LibraryLimits:

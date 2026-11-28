@@ -25,7 +25,7 @@ Hai cách, khác nhau ở nơi lưu bài hát và template. Cả hai đều cầ
 | Biến | Ý nghĩa |
 |---|---|
 | `APP_USERNAME`, `APP_PASSWORD` | Bắt buộc. Dùng mật khẩu dài, ngẫu nhiên |
-| `ALLOWED_HOSTS` | Bắt buộc. Tên miền của server (không có `https://`), ví dụ `api.example.com` |
+| `ALLOWED_HOSTS` | Tên miền của server, ví dụ `api.example.com`. Trên Vercel không cần đặt, trừ khi server không nhận ra tên miền của mình |
 | `ALLOWED_ORIGINS` | Bắt buộc. Địa chỉ trang web, ví dụ `https://slide.example.com` |
 | `COOKIE_SAMESITE` | `lax` (mặc định) hoặc `none`, xem [web/README.md](../web/README.md) |
 | `SESSION_DAYS`, `SONGS_MAX_COUNT`, `SONGS_MAX_MB`, `BIBLE_MIN_INTERVAL` | Xem [.env.example](.env.example) |
@@ -41,7 +41,8 @@ khác thì thêm tên đó vào `ALLOWED_HOSTS`.
 2. Vào tab **Storage**, tạo một **Blob** store loại **Private** rồi kết nối với project này.
    Vercel tự thêm biến để server dùng Blob (`BLOB_STORE_ID` hoặc `BLOB_READ_WRITE_TOKEN`).
 3. Thêm các biến môi trường ở bảng trên, rồi **Redeploy** (biến chỉ có hiệu lực ở lần deploy
-   sau).
+   sau). Tên miền `*.vercel.app` của project được nhận tự động, nhờ tùy chọn *Automatically
+   expose System Environment Variables* (mặc định đang bật).
 4. Mở trang web, tải template và nhập bài hát.
 
 Khác với bản chạy trên máy:
